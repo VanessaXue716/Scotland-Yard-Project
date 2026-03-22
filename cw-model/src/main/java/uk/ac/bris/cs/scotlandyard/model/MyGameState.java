@@ -44,9 +44,9 @@ final class MyGameState implements GameState {
             @Nonnull Player mrX,
             @Nonnull ImmutableList<Player> detectives,
             @Nonnull ImmutableList<LogEntry> mrXTravelLog,
-            @Nonnull ImmutableSet<Piece> remaining,
-            @Nonnull ImmutableSet<Move> availableMoves,
-            @Nonnull ImmutableSet<Piece> winner
+            @Nonnull ImmutableSet<Piece> remaining
+            //@Nonnull ImmutableSet<Move> availableMoves,
+            //@Nonnull ImmutableSet<Piece> winner
     ) {
         // Stores information in final fields
         this.setup = Objects.requireNonNull(setup);
@@ -54,13 +54,11 @@ final class MyGameState implements GameState {
         this.detectives = Objects.requireNonNull(detectives);
         this.mrXTravelLog = Objects.requireNonNull(mrXTravelLog);
         this.remaining = Objects.requireNonNull(remaining);
-        this.availableMoves = Objects.requireNonNull(availableMoves);
-        this.winner = Objects.requireNonNull(winner);
 
         // Build lookup maps
         // MrX is indexed by his piece, and detectives are indexed by their pieces and detective type
-        ImmutableMap.Builder<Piece, Player>pBuilder = ImmutableMap.builder(); //Key: piece, Value: player
-        ImmutableMap.Builder<Detective, Player>dBuilder = ImmutableMap.builder(); //Key: detective piece, Value: player
+        ImmutableMap.Builder<Piece, Player> pBuilder = ImmutableMap.builder(); //Key: piece, Value: player
+        ImmutableMap.Builder<Detective, Player> dBuilder = ImmutableMap.builder(); //Key: detective piece, Value: player
 
         // Maps pieces to players
         pBuilder.put(mrX.piece(), mrX); // index MrX by his piece
@@ -71,6 +69,8 @@ final class MyGameState implements GameState {
 
         this.playerByPiece = pBuilder.build();
         this.detectiveByPiece = dBuilder.build();
+        this.winner = calculateWinner();
+        this.availableMoves = winner.isEmpty() ? calculateAvailableMoves() : ImmutableSet.of();
     }
 
 
@@ -246,10 +246,6 @@ final class MyGameState implements GameState {
 
         return ImmutableSet.of();
     }
-
-
-
-
     //CHANGES TO HERE
 
 
