@@ -44,9 +44,9 @@ final class MyGameState implements GameState {
             @Nonnull Player mrX,
             @Nonnull ImmutableList<Player> detectives,
             @Nonnull ImmutableList<LogEntry> mrXTravelLog,
-            @Nonnull ImmutableSet<Piece> remaining
-            //@Nonnull ImmutableSet<Move> availableMoves,
-            //@Nonnull ImmutableSet<Piece> winner
+            @Nonnull ImmutableSet<Piece> remaining,
+            @Nonnull ImmutableSet<Move> availableMoves,
+            @Nonnull ImmutableSet<Piece> winner
     ) {
         // Stores information in final fields
         this.setup = Objects.requireNonNull(setup);

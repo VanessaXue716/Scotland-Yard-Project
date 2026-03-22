@@ -113,6 +113,6 @@ public final class MyGameStateFactory implements Factory<GameState> {
 		ImmutableSet<Piece> remaining = ImmutableSet.of(MRX); //MrX starts first, so only MRX in the remaining set
 		ImmutableSet<Move> availableMoves = ImmutableSet.of(); // Available moves will be computed later start with empty set
 		ImmutableSet<Piece> winner = ImmutableSet.of(); // No winner at the start, so empty set
-		return new MyGameState(setup, mrX, detectives, log, remaining);
+		return new MyGameState(setup, mrX, detectives, log, remaining, availableMoves, winner);
 	}
 }
