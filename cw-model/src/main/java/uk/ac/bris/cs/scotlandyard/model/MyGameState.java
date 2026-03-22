@@ -132,14 +132,129 @@ final class MyGameState implements GameState {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
+    //CHANGES FROM HERE
+    ImmutableSet<Integer> detectiveLocations(){
+        ImmutableSet.Builder<Integer> locations = ImmutableSet.builder();
+        for (Player d : detectives) {
+            locations.add(d.location());
+        }
+        return locations.build();
+    }
 
+    boolean isDetectiveLocation(int node){
+        return detectiveLocations().contains(node);
+    }
 
+    Optional<Player> detectiveByPiece(Detective d) {
+        return Optional.ofNullable(this.detectiveByPiece.get(d));
+    }
+
+    Player mrXPlayer() {
+        return mrX;
+    }
 
     // Returns boolean: Method to check if it is MrX's turn
-    boolean isMrXTurn() {
+    boolean mrXToPlay() {
         // {MRX} means it's MrX's turn
         return remaining.equals(ImmutableSet.of(MRX));
     }
+
+    ImmutableSet<Piece> detectivesRemaining() {
+        if (mrXToPlay()) return ImmutableSet.of();
+
+        ImmutableSet.Builder<Piece> pieces = ImmutableSet.builder();
+        for (Piece p : remaining) {
+            if (p.isDetective()) pieces.add(p);
+        }
+        return pieces.build();
+    }
+
+    private ImmutableSet<Move.SingleMove> generateSingleMoves(
+            Player p,
+            ImmutableSet<Integer> occupiedDetectiveLocations) {
+
+        ImmutableSet.Builder<Move.SingleMove> moves = ImmutableSet.builder();
+        int source = p.location();
+
+        for (int destination : setup.graph.adjacentNodes(source)) {
+
+            // goal place don't have detectives
+            if (occupiedDetectiveLocations.contains(destination)) continue;
+
+            for (var transport : setup.graph.edgeValueOrDefault(source, destination, ImmutableSet.of())) {
+                Ticket required = transport.requiredTicket();
+
+                // normal tickets
+                if (p.has(required)) {
+                    moves.add(new Move.SingleMove(p.piece(), source, required, destination));
+                }
+
+                // MrX can use SECRET for normal ways
+                if (p.isMrX() && required != Ticket.SECRET && p.has(Ticket.SECRET)) {
+                    moves.add(new Move.SingleMove(p.piece(), source, Ticket.SECRET, destination));
+                }
+            }
+        }
+
+        return moves.build();
+    }
+
+    private ImmutableSet<Move> calculateAvailableMoves() {
+        ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
+        ImmutableSet<Integer> occupied = detectiveLocations();
+
+        if (mrXToPlay()) {
+            moves.addAll(generateSingleMoves(mrX, occupied));
+        } else {
+            for (Player d : detectives) {
+                if (remaining.contains(d.piece())) {
+                    moves.addAll(generateSingleMoves(d, occupied));
+                }
+            }
+        }
+
+        return moves.build();
+    }
+
+    private ImmutableSet<Piece> calculateWinner() {
+
+        // 1. detective catch MrX
+        for (Player d : detectives) {
+            if (d.location() == mrX.location()) {
+                ImmutableSet.Builder<Piece> winners = ImmutableSet.builder();
+                for (Player detective : detectives) winners.add(detective.piece());
+                return winners.build();
+            }
+        }
+
+        // 2. no avaliable moves
+        ImmutableSet<Move> moves = calculateAvailableMoves();
+        if (moves.isEmpty()) {
+            if (mrXToPlay()) {
+                ImmutableSet.Builder<Piece> winners = ImmutableSet.builder();
+                for (Player detective : detectives) winners.add(detective.piece());
+                return winners.build();
+            } else {
+                return ImmutableSet.of(MRX);
+            }
+        }
+
+        // 3. rounds to 0，and MrX wins
+        if (mrXTravelLog.size() == setup.moves.size()) {
+            return ImmutableSet.of(MRX);
+        }
+
+        return ImmutableSet.of();
+    }
+
+
+
+
+    //CHANGES TO HERE
+
+
+
+
 
     // Method to check remaining players
     // We will use this to determine turn order

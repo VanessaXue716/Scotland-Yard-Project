@@ -75,6 +75,15 @@ public final class MyGameStateFactory implements Factory<GameState> {
 		if (detectiveLocations.contains(mrX.location()))
 			throw new IllegalArgumentException("Mr X cannot start at the same location as a detective: ");
 
+		// 3.check if location really exists in graph.nodes()
+		if (!setup.graph.nodes().contains(mrX.location()))
+			throw new IllegalArgumentException("Mr X location not in graph: " + mrX.location());
+
+		for (Player d : detectives) {
+			if (!setup.graph.nodes().contains(d.location()))
+				throw new IllegalArgumentException("Detective location not in graph: " + d.location());
+		}
+
 
 		// Check tickets are valid and non-negative for all players
 		for (Player p : ImmutableList.<Player>builder().add(mrX).addAll(detectives).build()) {
