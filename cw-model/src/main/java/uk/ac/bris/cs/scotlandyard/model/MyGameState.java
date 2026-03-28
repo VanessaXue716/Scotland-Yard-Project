@@ -11,7 +11,6 @@ import java.util.Optional;
 import jakarta.annotation.Nonnull;
 //Third party import (Jakarta) for @Nonnull to use in API method signatures
 
-import javafx.scene.shape.MoveTo;
 import uk.ac.bris.cs.scotlandyard.model.Board.GameState;
 import uk.ac.bris.cs.scotlandyard.model.Piece.Detective;
 import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Ticket;
@@ -155,18 +154,13 @@ final class MyGameState implements GameState {
                return new MyGameState(setup, newMrx,detectives, newLog, newRemaining, ImmutableSet.of(), ImmutableSet.of());
            }
 
-           for(Player d : detectives){
-               Player newdetective = d.use(single.ticket).at(single.destination);
-               ImmutableList.Builder
-
-           }
-
-
        }
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    //CHANGES FROM HERE
+
+
+
     ImmutableSet<Integer> detectiveLocations(){
         ImmutableSet.Builder<Integer> locations = ImmutableSet.builder();
         for (Player d : detectives) {
@@ -238,25 +232,24 @@ final class MyGameState implements GameState {
             Player mrX,
             ImmutableSet<Integer> occupiedDetectiveLocations){
 
-        ImmutableSet.Builder<Move.DoubleMove> doubles = ImmutableSet.builder();
        // make sure mrX meets all the condition for double move
-        if(! mrXToPlay()){return doubles.build();}
-        if(! mrX.has(Ticket.DOUBLE)){return doubles.build();}
-        if(setup.moves.size() - mrXTravelLog.size()<2){return doubles.build();}
-        // double move= two single moves
-        for (Move.SingleMove first : generateSingleMoves(mrX , occupiedDetectiveLocations)){
-            Player afterFirst = mrX.use(first.ticket).at(first.destination);
+        if(! mrXToPlay()){return ImmutableSet.of();}
+        if(! mrX.has(Ticket.DOUBLE)){return ImmutableSet.of();}
+        if(mrXTravelLog.size() + 2>setup.moves.size()){return ImmutableSet.of();}
+        ImmutableSet.Builder<Move.DoubleMove> doubles = ImmutableSet.builder();
 
-            for(Move.SingleMove second : generateSingleMoves(afterFirst, occupiedDetectiveLocations)){
-
+        for (Move.SingleMove first : generateSingleMoves(mrX, occupiedDetectiveLocations)) {
+            // pay DOUBLE up-front, plus first leg ticket
+            Player afterFirst = mrX.use(Ticket.DOUBLE).use(first.ticket).at(first.destination);
+            for (Move.SingleMove second : generateSingleMoves(afterFirst, occupiedDetectiveLocations)) {
                 doubles.add(new Move.DoubleMove(
-                        mrX.piece(), first.source(), first.ticket, first.destination,
+                        mrX.piece(),
+                        first.source(), first.ticket, first.destination,
                         second.ticket, second.destination
                 ));
             }
         }
         return doubles.build();
-
     }
 
     private ImmutableSet<Move> calculateAvailableMoves() {
@@ -307,7 +300,6 @@ final class MyGameState implements GameState {
 
         return ImmutableSet.of();
     }
-    //CHANGES TO HERE
 
 
 
