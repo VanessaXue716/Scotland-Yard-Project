@@ -11,6 +11,7 @@ import java.util.Optional;
 import jakarta.annotation.Nonnull;
 //Third party import (Jakarta) for @Nonnull to use in API method signatures
 
+import javafx.scene.shape.MoveTo;
 import uk.ac.bris.cs.scotlandyard.model.Board.GameState;
 import uk.ac.bris.cs.scotlandyard.model.Piece.Detective;
 import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Ticket;
@@ -70,7 +71,7 @@ final class MyGameState implements GameState {
         this.playerByPiece = pBuilder.build();
         this.detectiveByPiece = dBuilder.build();
         this.winner = calculateWinner();
-        this.availableMoves = winner.isEmpty() ? calculateAvailableMoves() : ImmutableSet.of();
+        this.availableMoves = this.winner.isEmpty() ? calculateAvailableMoves() : ImmutableSet.of();
     }
 
 
@@ -129,6 +130,39 @@ final class MyGameState implements GameState {
     // First we must implement the logic to compute available moves and winner, then we can implement this method to apply moves and advance the game state
     @Nonnull @Override public GameState advance(Move move) {
         // Not implemented yet: eventually this should apply `move` and return a NEW MyGameState.
+       Objects.requireNonNull(move);
+
+       if(!availableMoves.contains(move)){
+           throw new IllegalArgumentException("Illegal move: " + move);
+       }
+
+       if(move instanceof Move.SingleMove){
+           Move.SingleMove single=(Move.SingleMove) move;
+
+           if(single.commencedBy().isMrX()){
+               Player newMrx = mrXPlayer().use(single.ticket).at(single.destination);
+               boolean reveal = setup.moves.get(mrXTravelLog.size());
+               LogEntry newEntry = reveal ? LogEntry.reveal(single.ticket, single.destination) : LogEntry.hidden(single.ticket);
+
+               ImmutableList.Builder<LogEntry> logBuilder = ImmutableList.builder();
+               logBuilder.addAll(mrXTravelLog);
+               logBuilder.add(newEntry);
+               ImmutableList<LogEntry> newLog = logBuilder.build();
+
+               ImmutableSet.Builder<Piece> remainingBuilder = ImmutableSet.builder();
+               for(Player d : detectives){remainingBuilder.add(d.piece());}
+               ImmutableSet<Piece> newRemaining = remainingBuilder.build();
+               return new MyGameState(setup, newMrx,detectives, newLog, newRemaining, ImmutableSet.of(), ImmutableSet.of());
+           }
+
+           for(Player d : detectives){
+               Player newdetective = d.use(single.ticket).at(single.destination);
+               ImmutableList.Builder
+
+           }
+
+
+       }
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
@@ -199,12 +233,39 @@ final class MyGameState implements GameState {
         return moves.build();
     }
 
+    //double moves
+    private ImmutableSet<Move.DoubleMove> generateDoubleMoves(
+            Player mrX,
+            ImmutableSet<Integer> occupiedDetectiveLocations){
+
+        ImmutableSet.Builder<Move.DoubleMove> doubles = ImmutableSet.builder();
+       // make sure mrX meets all the condition for double move
+        if(! mrXToPlay()){return doubles.build();}
+        if(! mrX.has(Ticket.DOUBLE)){return doubles.build();}
+        if(setup.moves.size() - mrXTravelLog.size()<2){return doubles.build();}
+        // double move= two single moves
+        for (Move.SingleMove first : generateSingleMoves(mrX , occupiedDetectiveLocations)){
+            Player afterFirst = mrX.use(first.ticket).at(first.destination);
+
+            for(Move.SingleMove second : generateSingleMoves(afterFirst, occupiedDetectiveLocations)){
+
+                doubles.add(new Move.DoubleMove(
+                        mrX.piece(), first.source(), first.ticket, first.destination,
+                        second.ticket, second.destination
+                ));
+            }
+        }
+        return doubles.build();
+
+    }
+
     private ImmutableSet<Move> calculateAvailableMoves() {
         ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
         ImmutableSet<Integer> occupied = detectiveLocations();
 
         if (mrXToPlay()) {
             moves.addAll(generateSingleMoves(mrX, occupied));
+            moves.addAll(generateDoubleMoves(mrX, occupied));
         } else {
             for (Player d : detectives) {
                 if (remaining.contains(d.piece())) {
