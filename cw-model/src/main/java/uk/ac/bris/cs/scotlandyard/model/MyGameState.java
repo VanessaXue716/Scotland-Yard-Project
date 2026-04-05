@@ -123,41 +123,111 @@ final class MyGameState implements GameState {
 
 
 
-    // GameState API method
-    // We will come back to this in later stages
+    // GameState API method advance
     // Purpose is to apply a move and return a NEW GameState
-    // First we must implement the logic to compute available moves and winner, then we can implement this method to apply moves and advance the game state
     @Nonnull @Override public GameState advance(Move move) {
-        // Not implemented yet: eventually this should apply `move` and return a NEW MyGameState.
-       Objects.requireNonNull(move);
+        Objects.requireNonNull(move);
 
-       if(!availableMoves.contains(move)){
-           throw new IllegalArgumentException("Illegal move: " + move);
-       }
+        if (!availableMoves.contains(move)) {
+            throw new IllegalArgumentException("Illegal move: " + move);
+        }
 
-       if(move instanceof Move.SingleMove){
-           Move.SingleMove single=(Move.SingleMove) move;
+        // Single moves
+        if (move instanceof Move.SingleMove) {
+            Move.SingleMove single = (Move.SingleMove) move;
 
-           if(single.commencedBy().isMrX()){
-               Player newMrx = mrXPlayer().use(single.ticket).at(single.destination);
-               boolean reveal = setup.moves.get(mrXTravelLog.size());
-               LogEntry newEntry = reveal ? LogEntry.reveal(single.ticket, single.destination) : LogEntry.hidden(single.ticket);
+            // MrX single move
+            if (single.commencedBy().isMrX()) {
 
-               ImmutableList.Builder<LogEntry> logBuilder = ImmutableList.builder();
-               logBuilder.addAll(mrXTravelLog);
-               logBuilder.add(newEntry);
-               ImmutableList<LogEntry> newLog = logBuilder.build();
+                // Update MrX tickets/location
+                Player newMrX = mrX.use(single.ticket).at(single.destination);
 
-               ImmutableSet.Builder<Piece> remainingBuilder = ImmutableSet.builder();
-               for(Player d : detectives){remainingBuilder.add(d.piece());}
-               ImmutableSet<Piece> newRemaining = remainingBuilder.build();
-               return new MyGameState(setup, newMrx,detectives, newLog, newRemaining, ImmutableSet.of(), ImmutableSet.of());
-           }
+                // append 1 log entry (hidden/reveal)
+                boolean reveal = setup.moves.get(mrXTravelLog.size());
+                LogEntry newEntry = reveal
+                        ? LogEntry.reveal(single.ticket, single.destination)
+                        : LogEntry.hidden(single.ticket);
 
-       }
-        throw new UnsupportedOperationException("Not implemented yet");
+                ImmutableList<LogEntry> newLog = ImmutableList.<LogEntry>builder()
+                        .addAll(mrXTravelLog)
+                        .add(newEntry)
+                        .build();
+
+                // detectives to play next
+                ImmutableSet.Builder<Piece> remB = ImmutableSet.builder();
+                for (Player d : detectives) remB.add(d.piece());
+                ImmutableSet<Piece> newRemaining = remB.build();
+
+                return new MyGameState(setup, newMrX, detectives, newLog, newRemaining,
+                        ImmutableSet.of(), ImmutableSet.of());
+            }
+
+            // Detective single move
+            // spend ticket, move detective, give ticket to MrX
+            Player detective = getDetectivePlayerByPiece(single.commencedBy());
+
+            Player newDetective = detective.use(single.ticket).at(single.destination);
+            Player newMrX = mrX.give(single.ticket); // detective ticket goes to MrX
+
+            ImmutableList<Player> newDetectives = replaceDetective(newDetective);
+
+            // Remove current detective from remaining
+            ImmutableSet.Builder<Piece> remB = ImmutableSet.builder();
+            for (Piece p : remaining) {
+                if (!p.equals(single.commencedBy())) remB.add(p);
+            }
+            ImmutableSet<Piece> newRemaining = remB.build();
+
+            // If all detectives have played, MrX to play next
+            if (newRemaining.isEmpty()) newRemaining = ImmutableSet.of(MRX);
+
+            return new MyGameState(setup, newMrX, newDetectives, mrXTravelLog, newRemaining,
+                    ImmutableSet.of(), ImmutableSet.of());
+        }
+
+        // MrX double move
+        if (move instanceof Move.DoubleMove) {
+            Move.DoubleMove dm = (Move.DoubleMove) move;
+
+            // use DOUBLE + two tickets at destination2
+            Player newMrX = mrX
+                    .use(Ticket.DOUBLE)
+                    .use(dm.ticket1)
+                    .use(dm.ticket2)
+                    .at(dm.destination2);
+
+            // append 2 log entries
+            int idx1 = mrXTravelLog.size();
+            int idx2 = mrXTravelLog.size() + 1;
+
+            boolean reveal1 = setup.moves.get(idx1);
+            boolean reveal2 = setup.moves.get(idx2);
+
+            LogEntry e1 = reveal1
+                    ? LogEntry.reveal(dm.ticket1, dm.destination1)
+                    : LogEntry.hidden(dm.ticket1);
+
+            LogEntry e2 = reveal2
+                    ? LogEntry.reveal(dm.ticket2, dm.destination2)
+                    : LogEntry.hidden(dm.ticket2);
+
+            ImmutableList<LogEntry> newLog = ImmutableList.<LogEntry>builder()
+                    .addAll(mrXTravelLog)
+                    .add(e1)
+                    .add(e2)
+                    .build();
+
+            // After MrX double move, go to detectives
+            ImmutableSet.Builder<Piece> remB = ImmutableSet.builder();
+            for (Player d : detectives) remB.add(d.piece());
+            ImmutableSet<Piece> newRemaining = remB.build();
+
+            return new MyGameState(setup, newMrX, detectives, newLog, newRemaining,
+                    ImmutableSet.of(), ImmutableSet.of());
+        }
+
+        throw new UnsupportedOperationException("Unknown move type: " + move);
     }
-
 
 
 
@@ -195,6 +265,23 @@ final class MyGameState implements GameState {
             if (p.isDetective()) pieces.add(p);
         }
         return pieces.build();
+    }
+
+    // Get detective player by piece, finds the detective player object when applying a detective move
+    private Player getDetectivePlayerByPiece(Piece detectivePiece) {
+        for (Player d : detectives) {
+            if (d.piece().equals(detectivePiece)) return d;
+        }
+        throw new IllegalArgumentException("Detective not found: " + detectivePiece);
+    }
+
+    // Used when applying a detective move to create a new list of detectives with one detective replaced by an updated version
+    private ImmutableList<Player> replaceDetective(Player updatedDetective) {
+        ImmutableList.Builder<Player> b = ImmutableList.builder();
+        for (Player d : detectives) {
+            b.add(d.piece().equals(updatedDetective.piece()) ? updatedDetective : d);
+        }
+        return b.build();
     }
 
     private ImmutableSet<Move.SingleMove> generateSingleMoves(
@@ -252,21 +339,28 @@ final class MyGameState implements GameState {
         return doubles.build();
     }
 
+
     private ImmutableSet<Move> calculateAvailableMoves() {
-        ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
         ImmutableSet<Integer> occupied = detectiveLocations();
 
+        // MrX: singles + doubles
         if (mrXToPlay()) {
+            ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
             moves.addAll(generateSingleMoves(mrX, occupied));
             moves.addAll(generateDoubleMoves(mrX, occupied));
-        } else {
-            for (Player d : detectives) {
-                if (remaining.contains(d.piece())) {
-                    moves.addAll(generateSingleMoves(d, occupied));
-                }
-            }
+            return moves.build();
         }
 
+        // Detectives:
+        // Only detectives still in `remaining` can move (already-played omitted)
+        // If a detective has 0 moves, they are skipped (i.e., omitted from available moves)
+        ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
+        for (Player d : detectives) {
+            if (!remaining.contains(d.piece())) continue; // already played this round
+            ImmutableSet<Move.SingleMove> dm = generateSingleMoves(d, occupied);
+            if (dm.isEmpty()) continue; // skip stuck detective
+            moves.addAll(dm);
+        }
         return moves.build();
     }
 
@@ -299,15 +393,5 @@ final class MyGameState implements GameState {
         }
 
         return ImmutableSet.of();
-    }
-
-
-
-
-
-    // Method to check remaining players
-    // We will use this to determine turn order
-    @Nonnull ImmutableSet<Piece> remaining() {
-        return remaining; // expose remaining set for package-internal logic
     }
 }
