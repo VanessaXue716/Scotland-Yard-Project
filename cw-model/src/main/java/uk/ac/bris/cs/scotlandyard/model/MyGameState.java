@@ -70,7 +70,7 @@ final class MyGameState implements GameState {
         this.playerByPiece = pBuilder.build();
         this.detectiveByPiece = dBuilder.build();
         this.winner = calculateWinner();
-        this.availableMoves = this.winner.isEmpty() ? calculateAvailableMoves() : ImmutableSet.of();
+        this.availableMoves = calculateAvailableMoves();//change for winner logic
     }
 
 
@@ -339,34 +339,28 @@ final class MyGameState implements GameState {
         return doubles.build();
     }
 
-
-    private ImmutableSet<Move> calculateAvailableMoves() {
-        ImmutableSet<Integer> occupied = detectiveLocations();
-
-        // MrX: singles + doubles
-        if (mrXToPlay()) {
-            ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
-            moves.addAll(generateSingleMoves(mrX, occupied));
-            moves.addAll(generateDoubleMoves(mrX, occupied));
-            return moves.build();
-        }
-
-        // Detectives:
-        // Only detectives still in `remaining` can move (already-played omitted)
-        // If a detective has 0 moves, they are skipped (i.e., omitted from available moves)
+    private ImmutableSet<Move> remainingDetectiveMoves() {
         ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
+
         for (Player d : detectives) {
-            if (!remaining.contains(d.piece())) continue; // already played this round
-            ImmutableSet<Move.SingleMove> dm = generateSingleMoves(d, occupied);
-            if (dm.isEmpty()) continue; // skip stuck detective
-            moves.addAll(dm);
+            if (!remaining.contains(d.piece())) continue;
+
+            ImmutableSet<Integer> occupiedByOthers = detectives.stream()
+                    .filter(other -> !other.equals(d))
+                    .map(Player::location)
+                    .collect(ImmutableSet.toImmutableSet());
+
+            moves.addAll(generateSingleMoves(d, occupiedByOthers));
         }
+
         return moves.build();
     }
 
-    private ImmutableSet<Piece> calculateWinner() {
 
-        // 1. detective catch MrX
+
+
+    private ImmutableSet<Piece> calculateWinner() {
+        // 1. Detectives catch MrX
         for (Player d : detectives) {
             if (d.location() == mrX.location()) {
                 ImmutableSet.Builder<Piece> winners = ImmutableSet.builder();
@@ -375,23 +369,75 @@ final class MyGameState implements GameState {
             }
         }
 
-        // 2. no avaliable moves
-        ImmutableSet<Move> moves = calculateAvailableMoves();
-        if (moves.isEmpty()) {
-            if (mrXToPlay()) {
-                ImmutableSet.Builder<Piece> winners = ImmutableSet.builder();
-                for (Player detective : detectives) winners.add(detective.piece());
-                return winners.build();
-            } else {
-                return ImmutableSet.of(MRX);
-            }
-        }
-
-        // 3. rounds to 0，and MrX wins
-        if (mrXTravelLog.size() == setup.moves.size()) {
+        // 2. MrX survives all rounds
+        if (mrXToPlay()&&mrXTravelLog.size() == setup.moves.size()) {
             return ImmutableSet.of(MRX);
         }
 
+        // 3. Check whether all detectives in the whole game are stuck
+        if (mrXToPlay()) {
+            boolean mrXCanMove = !generateSingleMoves(mrX, detectiveLocations()).isEmpty() ||
+                    !generateDoubleMoves(mrX, detectiveLocations()).isEmpty();
+            if (!mrXCanMove) {
+                return detectives.stream().map(Player::piece).collect(ImmutableSet.toImmutableSet());
+            }
+        }
+
+        // 4. all detectives could not move, mrx wins
+        boolean anyDetectiveCanMove = false;
+        for (Player d : detectives) {
+            ImmutableSet<Integer> occupiedByOthers = detectives.stream()
+                    .filter(other -> !other.equals(d))
+                    .map(Player::location)
+                    .collect(ImmutableSet.toImmutableSet());
+
+            //remain single move and not in other detectives node
+            if (!generateSingleMoves(d, occupiedByOthers).isEmpty()) {
+                anyDetectiveCanMove = true;
+                break;// break from calculate
+            }
+        }
+        if (!anyDetectiveCanMove) return ImmutableSet.of(MRX);// no detectives can move
+
+        //4.Check whether it is effectively MrX's turn
+        boolean effectiveMrXTurn = mrXToPlay() || remainingDetectiveMoves().isEmpty();
+
+        if (effectiveMrXTurn) {
+            boolean mrXCanMove =
+                    !generateSingleMoves(mrX, detectiveLocations()).isEmpty() ||
+                            !generateDoubleMoves(mrX, detectiveLocations()).isEmpty();
+
+            if (!mrXCanMove) {
+                return detectives.stream()
+                        .map(Player::piece)
+                        .collect(ImmutableSet.toImmutableSet());
+            }
+        }
+
         return ImmutableSet.of();
+    }
+
+    private ImmutableSet<Move> calculateAvailableMoves() {
+        if (!winner.isEmpty()) return ImmutableSet.of();//if winner is available then game ends
+
+        ImmutableSet<Integer> occupied = detectiveLocations();
+
+        // Normal MrX turn
+        if (mrXToPlay()) {
+            ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
+            moves.addAll(generateSingleMoves(mrX, occupied));
+            moves.addAll(generateDoubleMoves(mrX, occupied));
+            return moves.build();
+        }
+
+        // Detectives' turn: try remaining detectives first
+        ImmutableSet<Move> detectiveMoves = remainingDetectiveMoves();
+        if (!detectiveMoves.isEmpty()) return detectiveMoves;
+
+        // If remaining detectives are all stuck, skip to MrX
+        ImmutableSet.Builder<Move> mrXMoves = ImmutableSet.builder();
+        mrXMoves.addAll(generateSingleMoves(mrX, occupied));
+        mrXMoves.addAll(generateDoubleMoves(mrX, occupied));
+        return mrXMoves.build();
     }
 }
