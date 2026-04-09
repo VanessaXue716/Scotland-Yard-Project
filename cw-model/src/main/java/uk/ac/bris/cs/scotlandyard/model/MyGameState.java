@@ -230,7 +230,6 @@ final class MyGameState implements GameState {
     }
 
 
-
     ImmutableSet<Integer> detectiveLocations(){
         ImmutableSet.Builder<Integer> locations = ImmutableSet.builder();
         for (Player d : detectives) {
@@ -239,32 +238,10 @@ final class MyGameState implements GameState {
         return locations.build();
     }
 
-    boolean isDetectiveLocation(int node){
-        return detectiveLocations().contains(node);
-    }
-
-    Optional<Player> detectiveByPiece(Detective d) {
-        return Optional.ofNullable(this.detectiveByPiece.get(d));
-    }
-
-    Player mrXPlayer() {
-        return mrX;
-    }
-
     // Returns boolean: Method to check if it is MrX's turn
     boolean mrXToPlay() {
         // {MRX} means it's MrX's turn
         return remaining.equals(ImmutableSet.of(MRX));
-    }
-
-    ImmutableSet<Piece> detectivesRemaining() {
-        if (mrXToPlay()) return ImmutableSet.of();
-
-        ImmutableSet.Builder<Piece> pieces = ImmutableSet.builder();
-        for (Piece p : remaining) {
-            if (p.isDetective()) pieces.add(p);
-        }
-        return pieces.build();
     }
 
     // Get detective player by piece, finds the detective player object when applying a detective move
