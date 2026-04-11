@@ -29,13 +29,13 @@ final class MyGameState implements GameState {
     // Turn tracking
     private final ImmutableSet<Piece> remaining;
 
-    // Precomputed available moves and winner
-    private final ImmutableSet<Move> availableMoves;
-    private final ImmutableSet<Piece> winner;
-
     // Lookup maps for player information
     private final ImmutableMap<Piece, Player> playerByPiece;
     private final ImmutableMap<Detective, Player> detectiveByPiece;
+
+    // Precomputed available moves and winner
+    private final ImmutableSet<Piece> winner;
+    private final ImmutableSet<Move> availableMoves;
 
 
     // Constructing a GameState
@@ -66,15 +66,15 @@ final class MyGameState implements GameState {
             pBuilder.put(d.piece(), d);                // index detective by their piece
             dBuilder.put((Detective) d.piece(), d);
         }
-
         this.playerByPiece = pBuilder.build();
         this.detectiveByPiece = dBuilder.build();
+
+        //Compute winner and available moves
         this.winner = calculateWinner();
-        this.availableMoves = calculateAvailableMoves();//change for winner logic
+        this.availableMoves = calculateAvailableMoves();//changed for winner logic
     }
 
-
-
+    // ----- //
     // Implementation of all API methods using stored fields and lookup maps
     // We need nonnull and override annotations for all API methods to satisfy UI and ensure null safety
 
@@ -296,7 +296,7 @@ final class MyGameState implements GameState {
             Player mrX,
             ImmutableSet<Integer> occupiedDetectiveLocations){
 
-       // make sure mrX meets all the condition for double move
+        // make sure mrX meets all the condition for double move
         if(! mrXToPlay()){return ImmutableSet.of();}
         if(! mrX.has(Ticket.DOUBLE)){return ImmutableSet.of();}
         if(mrXTravelLog.size() + 2>setup.moves.size()){return ImmutableSet.of();}
@@ -326,15 +326,11 @@ final class MyGameState implements GameState {
                     .filter(other -> !other.equals(d))
                     .map(Player::location)
                     .collect(ImmutableSet.toImmutableSet());
-
             moves.addAll(generateSingleMoves(d, occupiedByOthers));
         }
 
         return moves.build();
     }
-
-
-
 
     private ImmutableSet<Piece> calculateWinner() {
         // 1. Detectives catch MrX
@@ -376,7 +372,7 @@ final class MyGameState implements GameState {
         }
         if (!anyDetectiveCanMove) return ImmutableSet.of(MRX);// no detectives can move
 
-        //4.Check whether it is effectively MrX's turn
+        // 5.Check whether it is effectively MrX's turn
         boolean effectiveMrXTurn = mrXToPlay() || remainingDetectiveMoves().isEmpty();
 
         if (effectiveMrXTurn) {

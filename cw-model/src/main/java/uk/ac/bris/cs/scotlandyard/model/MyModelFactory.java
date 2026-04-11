@@ -14,11 +14,8 @@ import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Factory;
  */
 public final class MyModelFactory implements Factory<Model> {
 
-	@Nonnull
-	@Override
-	public Model build(GameSetup setup,
-					   Player mrX,
-					   ImmutableList<Player> detectives) {
+	@Nonnull @Override
+	public Model build(GameSetup setup, Player mrX, ImmutableList<Player> detectives) {
 
 		return new Model() {
 			//hold on current state
@@ -26,19 +23,16 @@ public final class MyModelFactory implements Factory<Model> {
 			//observer list
 			private final java.util.List<Observer> observers = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-			@Override
-			@NonNull
+			@Override @NonNull
 			public  Board getCurrentBoard() {
 				return gameState;
 			}
 
 			@Override
-
 			public void registerObserver( @NonNull Observer observer) {
 				if (observer == null) throw new NullPointerException();
 				if (observers.contains(observer)) throw new IllegalArgumentException();
 				observers.add(observer);
-
 			}
 
 			@Override
@@ -46,11 +40,9 @@ public final class MyModelFactory implements Factory<Model> {
 				if (observer == null) throw new NullPointerException();
 				if (!observers.contains(observer)) throw new IllegalArgumentException();
 				observers.remove(observer);
-
 			}
 
-			@Override
-			@NonNull
+			@Override @NonNull
 			public  ImmutableSet<Observer> getObservers() {
 				return ImmutableSet.copyOf(observers);
 			}
@@ -66,5 +58,6 @@ public final class MyModelFactory implements Factory<Model> {
 				}
 			}
 		};
+
 	}
 }
