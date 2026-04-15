@@ -3,13 +3,13 @@ package uk.ac.bris.cs.scotlandyard.model;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-//Third party imports (Guava) used for lists,maps and sets that cannot be modified
+// Third party imports (Guava) used for lists,maps and sets that cannot be modified
 
 import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.annotation.Nonnull;
-//Third party import (Jakarta) for @Nonnull to use in API method signatures
+// Third party import (Jakarta) for @Nonnull to use in API method signatures
 
 import uk.ac.bris.cs.scotlandyard.model.Board.GameState;
 import uk.ac.bris.cs.scotlandyard.model.Piece.Detective;
@@ -17,10 +17,10 @@ import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Ticket;
 
 import static uk.ac.bris.cs.scotlandyard.model.Piece.MrX.MRX;
 
-//Create final class MyGameState that implements GameState interface from Board API
+// Create final class MyGameState that implements GameState interface from Board
 final class MyGameState implements GameState {
 
-    // Creating immutable (private and final) snapshot fields stored by this GameState instance
+    // Creating fields
     private final GameSetup setup;                 // Game setup, rules/map/rounds etc.
     private final Player mrX;                      // Mr X's current state (piece/location/tickets)
     private final ImmutableList<Player> detectives; // detectives' current states in turn order
@@ -33,12 +33,12 @@ final class MyGameState implements GameState {
     private final ImmutableMap<Piece, Player> playerByPiece;
     private final ImmutableMap<Detective, Player> detectiveByPiece;
 
-    // Precomputed available moves and winner
+    // Available moves and winner
     private final ImmutableSet<Piece> winner;
     private final ImmutableSet<Move> availableMoves;
 
 
-    // Constructing a GameState
+    // Gamestate constructor
     MyGameState(
             @Nonnull GameSetup setup,
             @Nonnull Player mrX,
@@ -56,7 +56,7 @@ final class MyGameState implements GameState {
         this.remaining = Objects.requireNonNull(remaining);
 
         // Build lookup maps
-        // MrX is indexed by his piece, and detectives are indexed by their pieces and detective type
+        // MrX is indexed by his piece, detectives are indexed by their pieces and detective type
         ImmutableMap.Builder<Piece, Player> pBuilder = ImmutableMap.builder(); //Key: piece, Value: player
         ImmutableMap.Builder<Detective, Player> dBuilder = ImmutableMap.builder(); //Key: detective piece, Value: player
 
@@ -69,15 +69,12 @@ final class MyGameState implements GameState {
         this.playerByPiece = pBuilder.build();
         this.detectiveByPiece = dBuilder.build();
 
-        //Compute winner and available moves
         this.winner = calculateWinner();
-        this.availableMoves = calculateAvailableMoves();//changed for winner logic
+        this.availableMoves = calculateAvailableMoves();
     }
 
-    // ----- //
-    // Implementation of all API methods using stored fields and lookup maps
-    // We need nonnull and override annotations for all API methods to satisfy UI and ensure null safety
 
+    // Implementation of API getter methods
     // return stored setup
     @Nonnull @Override public GameSetup getSetup() {
         return setup;
@@ -101,23 +98,22 @@ final class MyGameState implements GameState {
     @Nonnull @Override public Optional<TicketBoard> getPlayerTickets(Piece piece) {
         Player p = playerByPiece.get(piece);
         if (p == null) return Optional.empty();
-        // Return tickets by looking up the player's ticket map and returning a lambda that gets the count for a given ticket
         return Optional.of((Ticket t) -> p.tickets().getOrDefault(t, 0));
     }
 
     // Return MrX's travel log
     @Nonnull @Override public ImmutableList<LogEntry> getMrXTravelLog() {
-        return mrXTravelLog; // return stored travel log
+        return mrXTravelLog;
     }
 
     // Return winner (empty if none)
     @Nonnull @Override public ImmutableSet<Piece> getWinner() {
-        return winner; // return cached winner set (empty if none)
+        return winner;
     }
 
-    // Return available moves for current turn
+    // Return available moves for current turn/phase
     @Nonnull @Override public ImmutableSet<Move> getAvailableMoves() {
-        return availableMoves; // return cached legal moves for the current turn/phase
+        return availableMoves;
     }
 
 
@@ -142,7 +138,7 @@ final class MyGameState implements GameState {
                 // Update MrX tickets/location
                 Player newMrX = mrX.use(single.ticket).at(single.destination);
 
-                // append 1 log entry (hidden/reveal)
+                // Append log entry (hidden/reveal)
                 boolean reveal = setup.moves.get(mrXTravelLog.size());
                 LogEntry newEntry = reveal
                         ? LogEntry.reveal(single.ticket, single.destination)
@@ -153,7 +149,7 @@ final class MyGameState implements GameState {
                         .add(newEntry)
                         .build();
 
-                // detectives to play next
+                // Detectives to play next
                 ImmutableSet.Builder<Piece> remB = ImmutableSet.builder();
                 for (Player d : detectives) remB.add(d.piece());
                 ImmutableSet<Piece> newRemaining = remB.build();
@@ -163,11 +159,11 @@ final class MyGameState implements GameState {
             }
 
             // Detective single move
-            // spend ticket, move detective, give ticket to MrX
+            // Spend ticket, move detective, give ticket to MrX
             Player detective = getDetectivePlayerByPiece(single.commencedBy());
 
             Player newDetective = detective.use(single.ticket).at(single.destination);
-            Player newMrX = mrX.give(single.ticket); // detective ticket goes to MrX
+            Player newMrX = mrX.give(single.ticket); // Detective ticket goes to MrX
 
             ImmutableList<Player> newDetectives = replaceDetective(newDetective);
 
@@ -230,6 +226,7 @@ final class MyGameState implements GameState {
     }
 
 
+    // Return set of locations occupied by detectives (use for move generation)
     ImmutableSet<Integer> detectiveLocations(){
         ImmutableSet.Builder<Integer> locations = ImmutableSet.builder();
         for (Player d : detectives) {
@@ -252,7 +249,7 @@ final class MyGameState implements GameState {
         throw new IllegalArgumentException("Detective not found: " + detectivePiece);
     }
 
-    // Used when applying a detective move to create a new list of detectives with one detective replaced by an updated version
+    // Used when applying a detective move to create a new list of detectives with a detective replaced by an updated version
     private ImmutableList<Player> replaceDetective(Player updatedDetective) {
         ImmutableList.Builder<Player> b = ImmutableList.builder();
         for (Player d : detectives) {
@@ -261,6 +258,7 @@ final class MyGameState implements GameState {
         return b.build();
     }
 
+    // Single moves
     private ImmutableSet<Move.SingleMove> generateSingleMoves(
             Player p,
             ImmutableSet<Integer> occupiedDetectiveLocations) {
@@ -270,33 +268,32 @@ final class MyGameState implements GameState {
 
         for (int destination : setup.graph.adjacentNodes(source)) {
 
-            // goal place don't have detectives
+            // Check unoccupied by detective
             if (occupiedDetectiveLocations.contains(destination)) continue;
 
             for (var transport : setup.graph.edgeValueOrDefault(source, destination, ImmutableSet.of())) {
                 Ticket required = transport.requiredTicket();
 
-                // normal tickets
+                // Check for required ticket
                 if (p.has(required)) {
                     moves.add(new Move.SingleMove(p.piece(), source, required, destination));
                 }
 
-                // MrX can use SECRET for normal ways
+                // MrX SECRET
                 if (p.isMrX() && required != Ticket.SECRET && p.has(Ticket.SECRET)) {
                     moves.add(new Move.SingleMove(p.piece(), source, Ticket.SECRET, destination));
                 }
             }
         }
-
         return moves.build();
     }
 
-    //double moves
+    // Double moves
     private ImmutableSet<Move.DoubleMove> generateDoubleMoves(
             Player mrX,
             ImmutableSet<Integer> occupiedDetectiveLocations){
 
-        // make sure mrX meets all the condition for double move
+        // Make sure mrX meets all conditions for double move
         if(! mrXToPlay()){return ImmutableSet.of();}
         if(! mrX.has(Ticket.DOUBLE)){return ImmutableSet.of();}
         if(mrXTravelLog.size() + 2>setup.moves.size()){return ImmutableSet.of();}
@@ -316,6 +313,7 @@ final class MyGameState implements GameState {
         return doubles.build();
     }
 
+    // Used to generate moves for detectives yet to play in given round
     private ImmutableSet<Move> remainingDetectiveMoves() {
         ImmutableSet.Builder<Move> moves = ImmutableSet.builder();
 
@@ -356,7 +354,7 @@ final class MyGameState implements GameState {
             }
         }
 
-        // 4. all detectives could not move, mrx wins
+        // 4. all detectives could not move, mrx wins.
         boolean anyDetectiveCanMove = false;
         for (Player d : detectives) {
             ImmutableSet<Integer> occupiedByOthers = detectives.stream()
@@ -364,7 +362,7 @@ final class MyGameState implements GameState {
                     .map(Player::location)
                     .collect(ImmutableSet.toImmutableSet());
 
-            //remain single move and not in other detectives node
+            // Remain single move and not in other detectives node
             if (!generateSingleMoves(d, occupiedByOthers).isEmpty()) {
                 anyDetectiveCanMove = true;
                 break;// break from calculate
@@ -403,7 +401,7 @@ final class MyGameState implements GameState {
             return moves.build();
         }
 
-        // Detectives' turn: try remaining detectives first
+        // Only allow remaining detectives to move
         ImmutableSet<Move> detectiveMoves = remainingDetectiveMoves();
         if (!detectiveMoves.isEmpty()) return detectiveMoves;
 

@@ -29,7 +29,6 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			Player mrX,
 			ImmutableList<Player> detectives
 	) {
-		// TODO
 		// Check NonNull for all parameters and fields that will be used in the GameState
 		Objects.requireNonNull(setup, "setup");
 		Objects.requireNonNull(mrX, "mrX");
@@ -101,7 +100,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 					throw new IllegalArgumentException(
 							"Ticket counts must be non-negative for player " + p + ", ticket " + ticket);
 
-				// Detectives must have 0 secret/double (not necessarily absent)
+				// Detectives must have 0 secret/double
 				if (p.piece().isDetective() && (ticket == Ticket.SECRET || ticket == Ticket.DOUBLE) && count != 0)
 					throw new IllegalArgumentException(
 							"Detectives must have 0 SECRET and 0 DOUBLE tickets: player " + p + ", ticket " + ticket);
