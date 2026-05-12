@@ -4,7 +4,7 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>cw-model</artifactId>
+    <artifactId>cw-ai</artifactId>
     <groupId>uk.ac.bris.cs</groupId>
     <version>0.0.1-SNAPSHOT</version>
 
@@ -14,13 +14,52 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <runSuite>**/AllTest.class</runSuite>
         <skipAfter>0</skipAfter>
         <werror>true</werror>
         <javafx.version>22</javafx.version>
     </properties>
 
+    <repositories>
+        <repository>
+            <id>project.local</id>
+            <name>project</name>
+            <url>file:${project.basedir}/repo</url>
+        </repository>
+    </repositories>
+
     <dependencies>
+        <!--Located in local repo (project.local) -->
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>scotlandyard-local</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>scotlandyard-remote</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>scotlandyard-api</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>scotlandyard-websocket-api</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>fxkit</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>uk.ac.bris.cs</groupId>
+            <artifactId>wskit</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -141,9 +180,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
-                    <includes>
-                        <include>${runSuite}</include>
-                    </includes>
                     <trimStackTrace>false</trimStackTrace>
                     <skipAfterFailureCount>${skipAfter}</skipAfterFailureCount>
                 </configuration>
